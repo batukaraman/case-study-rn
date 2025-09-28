@@ -1,8 +1,8 @@
-import { eq, like, desc } from 'drizzle-orm';
+import { eq, like, desc, sql } from 'drizzle-orm';
 
 import { db } from '../db';
 import { simulateNetworkLatency } from './utils';
-import { lists } from '../db/schema';
+import { lists, tasks } from '../db/schema';
 
 /**
  * Retrieves all lists from the database
@@ -22,6 +22,45 @@ import { lists } from '../db/schema';
 export const getAllLists = async () => {
   await simulateNetworkLatency();
   return db.select().from(lists).all();
+};
+
+/**
+ * Retrieves all lists with task completion statistics
+ *
+ * @remarks
+ * This function returns each list along with:
+ * - total number of tasks
+ * - number of completed tasks
+ * - completion percentage (0-100)
+ *
+ * @returns A promise that resolves to an array of list objects with stats
+ *
+ * @example
+ * ```typescript
+ * const listsWithCompletion = await getListsWithCompletion();
+ * console.log(listsWithCompletion[0].completionPercentage); // e.g. 75
+ * ```
+ */
+export const getListsWithCompletion = async () => {
+  await simulateNetworkLatency();
+  return db
+    .select({
+      id: lists.id,
+      name: lists.name,
+      created_at: lists.created_at,
+      updated_at: lists.updated_at,
+      completionPercentage: sql<number>`
+        (CASE 
+          WHEN COUNT(${tasks.id}) = 0 THEN 0 
+          ELSE (CAST(SUM(CASE WHEN ${tasks.is_completed} = 1 THEN 1 ELSE 0 END) AS FLOAT) * 100.0 / COUNT(${tasks.id}))
+        END)
+      `,
+    })
+    .from(lists)
+    .leftJoin(tasks, sql`${lists.id} = ${tasks.list_id}`)
+    .groupBy(lists.id)
+    .orderBy(sql`${lists.created_at} DESC`)
+    .all();
 };
 
 /**

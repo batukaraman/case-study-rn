@@ -1,19 +1,23 @@
-import { Stack, Link } from 'expo-router';
-
-import { Button } from '@/components/Button';
-import { Container } from '@/components/Container';
-import { ScreenContent } from '@/components/ScreenContent';
+import { FlatButton } from '@/components/FlatButton';
+import ListSection, { ListSectionRef } from '@/components/ListSection';
+import ListCreateSheet, { ListCreateSheetRef } from '@/components/sheets/ListCreateSheet';
+import { useRef } from 'react';
+import { SafeAreaView } from 'react-native';
 
 export default function Home() {
+  const listSectionRef = useRef<ListSectionRef>(null);
+  const createSheetRef = useRef<ListCreateSheetRef>(null);
+
   return (
     <>
-      <Stack.Screen options={{ title: 'Home' }} />
-      <Container>
-        <ScreenContent path="app/index.tsx" title="Home" />
-        <Link href={{ pathname: '/details', params: { name: 'Dan' } }} asChild>
-          <Button title="Show Details" />
-        </Link>
-      </Container>
+      <SafeAreaView className="flex-1 gap-6 bg-white p-4">
+        <FlatButton title="Add List" onPress={() => createSheetRef.current?.open()} />
+        <ListSection ref={listSectionRef} />
+      </SafeAreaView>
+      <ListCreateSheet
+        ref={createSheetRef}
+        onListCreated={() => listSectionRef.current?.refresh()}
+      />
     </>
   );
 }

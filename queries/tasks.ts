@@ -114,7 +114,8 @@ export const createTask = async (task: {
   list_id: number;
 }) => {
   await simulateNetworkLatency();
-  return db.insert(tasks).values(task).run();
+  const [newTask] = await db.insert(tasks).values(task).returning();
+  return newTask;
 };
 
 /**
@@ -162,14 +163,15 @@ export const updateTask = async (
   }>
 ) => {
   await simulateNetworkLatency();
-  return db
+  const [updatedTask] = await db
     .update(tasks)
     .set({
       ...task,
       updated_at: new Date().toISOString(),
     })
     .where(eq(tasks.id, id))
-    .run();
+    .returning();
+  return updatedTask;
 };
 
 /**

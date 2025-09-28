@@ -1,3 +1,4 @@
+import { InferInsertModel, InferSelectModel } from 'drizzle-orm';
 import { sqliteTable, text, integer } from 'drizzle-orm/sqlite-core';
 
 export const tasks = sqliteTable('tasks', {
@@ -30,3 +31,11 @@ export const lists = sqliteTable('lists', {
     .notNull()
     .$defaultFn(() => new Date().toISOString()),
 });
+
+export type Task = InferSelectModel<typeof tasks>;
+export type List = InferSelectModel<typeof lists> & {
+  completionPercentage: number;
+};
+
+export type NewTask = InferInsertModel<typeof tasks>;
+export type NewList = InferInsertModel<typeof lists>;
